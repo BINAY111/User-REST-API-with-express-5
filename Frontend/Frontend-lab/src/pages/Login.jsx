@@ -1,21 +1,35 @@
+
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
   const { login } = useAuth();
-  const [email, setEmail] = useState("");
 
-  function handleLogin(e) {
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(e) {
     e.preventDefault();
+    setError("");
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email.trim())) {
-      alert("Please enter a valid email address.");
+      setError("Please enter a valid email address.");
       return;
     }
 
-    login(email.trim());
+    try {
+      setLoading(true);
+
+      await login(email.trim());
+
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -23,6 +37,8 @@ export default function Login() {
       <h1 className="text-3xl font-bold">Login</h1>
 
       <form onSubmit={handleLogin} className="space-y-4">
+
+        {/* Email */}
         <input
           type="email"
           placeholder="Enter your email"
@@ -31,12 +47,23 @@ export default function Login() {
           required
           className="w-74 max-w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary"
         />
-      <br />  <button
+
+        {/* Error message */}
+        {error && (
+          <p className="text-sm text-red-500">
+            {error}
+          </p>
+        )}
+
+        {/* Login button */}
+        <button
           type="submit"
-          className="rounded bg-primary px-4 py-2 text-primary-contrast"
+          disabled={loading}
+          className="rounded bg-primary px-4 py-2 text-primary-contrast disabled:opacity-50"
         >
-          Login
+          {loading ? "Logging in..." : "Login"}
         </button>
+
       </form>
     </div>
   );

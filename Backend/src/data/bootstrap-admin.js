@@ -12,3 +12,4 @@ export async function bootstrapAdmin(usersService, { email, password }) {
     if (err.status !== 409) throw err; // 409 = already exists, which is fine
   }
 }
+

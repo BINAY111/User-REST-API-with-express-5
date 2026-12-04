@@ -16,7 +16,7 @@ export default function Layout() {
             to="/"
             className="mr-auto text-lg font-semibold text-fg"
           >
-            frontend-lab
+            Home
           </NavLink>
 
           {/* Navigation links */}

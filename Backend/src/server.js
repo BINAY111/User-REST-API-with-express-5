@@ -31,24 +31,47 @@ const server = app.listen(config.port, config.host, () => {
 });
 
 // Graceful shutdown
+let isShuttingDown = false;
+
 function shutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
   console.log(`${signal} received — shutting down`);
 
-  server.close(async () => {
+  const forceExitTimer = setTimeout(() => {
+    console.error("Shutdown timed out");
+    process.exit(1);
+  }, 10_000);
+
+  forceExitTimer.unref();
+
+  server.close(async (serverError) => {
     try {
+      if (serverError) throw serverError;
+
+      console.log("HTTP server closed");
+
       await container.pool.end();
       console.log("PostgreSQL connection pool closed");
+
+      await container.redis.quit();
+      console.log("Redis connection closed");
+
+      clearTimeout(forceExitTimer);
+      console.log("Server shutdown complete");
+
       process.exit(0);
     } catch (err) {
-      console.error("Error closing PostgreSQL pool:", err);
+      clearTimeout(forceExitTimer);
+      console.error("Error during shutdown:", err);
       process.exit(1);
     }
   });
 
   server.closeIdleConnections();
-
-  setTimeout(() => process.exit(1), 10_000).unref();
 }
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+

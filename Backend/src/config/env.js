@@ -11,6 +11,12 @@ if (jwtSecret.length < 32) {
   throw new Error('JWT_SECRET must be set and at least 32 characters long (see .env.example)');
 }
 
+export const env = {
+  databaseUrl: process.env.DATABASE_URL ?? 'postgres://users:users@127.0.0.1:5432/users_api',
+  redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
+
+}
+
 export const config = Object.freeze({
   env: process.env.NODE_ENV ?? 'development',
   isProduction: process.env.NODE_ENV === 'production',
@@ -18,7 +24,7 @@ export const config = Object.freeze({
   port: toInt(process.env.PORT, 3000),
   host: process.env.HOST ?? '127.0.0.1',
   bodyLimit: process.env.BODY_LIMIT ?? '100kb',
-
+  
   auth: {
     jwtSecret,
     accessTokenTtlSeconds: toInt(process.env.ACCESS_TOKEN_TTL_SECONDS, 15 * 60), // 15 minutes
@@ -68,4 +74,8 @@ export const config = Object.freeze({
     clientSecret: process.env.GITHUB_CLIENT_SECRET,
     callbackUrl: process.env.GITHUB_CALLBACK_URL ?? 'http://localhost:3000/api/v1/auth/github/callback',
   },
+
+
 });
+
+

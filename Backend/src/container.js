@@ -1,6 +1,7 @@
 
 import { config } from './config/env.js';
 import { createPool } from './db/pool.js';
+import { createRedis } from './redis.js';
 
 import { AuthController } from './controllers/auth.controller.js';
 import { AvatarController } from './controllers/avatar.controller.js';
@@ -50,11 +51,15 @@ export function createContainer(overrides = {}) {
   const usersRepository =
     overrides.usersRepository ?? new UsersRepository(pool);
 
-  // 3. Keep refresh tokens in-memory until Unit 3.2
-  const refreshTokensRepository =
-    overrides.refreshTokensRepository ?? new RefreshTokensRepository();
+  // 3. Create Redis connection
+  const redis = overrides.redis ?? createRedis();
 
-  // 4. Create services
+  // 4. Create Redis refresh-token repository
+  const refreshTokensRepository =
+    overrides.refreshTokensRepository ??
+    new RefreshTokensRepository(redis);
+
+  // 5. Create services
   const usersService =
     overrides.usersService ??
     new UsersService(usersRepository, {
@@ -62,10 +67,13 @@ export function createContainer(overrides = {}) {
       verify: overrides.verifyPassword,
     });
 
-  const tokenService = new TokenService(
-    refreshTokensRepository,
-    { ...config.auth, ...overrides.auth },
-  );
+  const tokenService =
+    overrides.tokenService ??
+    new TokenService(
+      refreshTokensRepository,
+      redis,
+      { ...config.auth, ...overrides.auth },
+    );
 
   const authService = new AuthService(usersService, tokenService);
 
@@ -74,7 +82,7 @@ export function createContainer(overrides = {}) {
     { fetch: overrides.fetch },
   );
 
-  // 5. Configure file storage
+  // 6. Configure file storage
   const uploads = { ...config.uploads, ...overrides.uploads };
 
   const storage = overrides.storage ?? createStorage(uploads);
@@ -86,12 +94,13 @@ export function createContainer(overrides = {}) {
     { maxBytes: uploads.maxBytes },
   );
 
-  // 6. Configure security
+  // 7. Configure security
   const security = { ...config.security, ...overrides.security };
 
-  // 7. Return dependencies
+  // 8. Return dependencies
   return {
     pool,
+    redis,
     usersRepository,
     refreshTokensRepository,
     usersService,

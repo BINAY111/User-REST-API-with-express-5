@@ -11,9 +11,21 @@ if (jwtSecret.length < 32) {
   throw new Error('JWT_SECRET must be set and at least 32 characters long (see .env.example)');
 }
 
+function required(name) {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} environment variable is required`);
+  }
+
+  return value;
+}
+
 export const env = {
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://users:users@127.0.0.1:5432/users_api',
-  redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
+  // redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
+
+  redisUrl: required('REDIS_URL'),
 
 }
 
